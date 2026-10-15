@@ -187,3 +187,22 @@ bool operator==(const Key::KeyVal& left, const Key::KeyVal& right)
             left.b == right.b &&
             left.a == right.a ;
 }
+
+
+void FluidDrop::onCollide(PhysicsBody& body)
+{
+    forces.addForce(Vector2Normalize(getPos() - body.getPos())*.1,Forces::FLUID);
+
+    lastContact.insert(&body);
+}
+
+void FluidDrop::update(Terrain& t)
+{
+    for (auto it = lastContact.begin(); it != lastContact.end(); ++it)
+    {
+        //forces.addForce(Vector2Normalize((*it)->getPos() - getPos())*viscosity,Forces::FLUID);
+        setPos(getPos() + Vector2Normalize((*it)->getPos() - getPos())*viscosity);
+    }
+
+    Object::update(t);
+}

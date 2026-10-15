@@ -236,42 +236,18 @@ Vector2 roundPos(const Vector2& vec, int blockDimen = Terrain::BLOCK_DIMEN);
 template<typename T>
 void Terrain::forEachPos(T func, const Vector2& pos, int radius, bool edge)
 {
-    int units = radius/Terrain::BLOCK_DIMEN;
-    Vector2 center = roundPos(pos);
-    for (int x = 0; x <= units; x++ )
+    //Vector2 centerPos = roundPos(pos) + Vector2(0.5,0.5);
+    for (int x = -radius; x <= radius; x++ )
     {
-        int height = sqrt(radius*radius - pow(x*Terrain::BLOCK_DIMEN,2))/Terrain::BLOCK_DIMEN;
-        //0 if we are processing all points
-        //otherwise, start at the edge
-        int start =  edge*sqrt(radius*radius - pow(std::min(units,x+1)*Terrain::BLOCK_DIMEN,2))/Terrain::BLOCK_DIMEN;
-        for (int y = start; y <= height; y++)
+        for (int y = -radius; y <= radius; y++)
         {
-            for (int i = 2*(x == 0); i < 4 - (x == 0 && y == 0); i += ((y == 0) + 1))
+            if (Vector2LengthSqr(Vector2{x,y}) <= radius*radius)
             {
-                //order is botRight quadrant, topRight, botLeft, topLeft
-                //so for example if x = 1 and y = 1, we do center + (x,y), then center + (x,-y), center + (-x,y), center + (-x,-y);
-
-                //if x == 0, only do the last two quadrants (botLeft, topLeft, basically only y matters)
-                //if y == 0, only do the 1st and 3rd quadrants (botRight, botLeft, basically only x matters)
-                //and if x and y == 0, only do one quadrant, (botLeft, arbitrary though), since that is the center
-                Vector2 point = center + Vector2(x*(1 - i/2*2), y*(1 - i%2*2)) * Terrain::BLOCK_DIMEN;
-                if constexpr (std::is_same<decltype(func(std::declval<const Vector2&>())),bool>::value)
-                {
-                // std::cout << "DONE\n";
-                    if (func(point))
-                    {
-                        return;
-                    }
-                }
-                else
-                {
-                    func(point);
-                }
+                func(pos + Vector2(x,y)*Terrain::BLOCK_DIMEN);
             }
         }
     }
 }
-
 
 template<size_t BLOCK_DIMEN, size_t MAX_WIDTH>
 auto& GranularMap<BLOCK_DIMEN,MAX_WIDTH>::operator[](const Vector2& pos)

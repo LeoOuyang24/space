@@ -101,6 +101,9 @@ void Interface::process()
         DrawTextureEx(Globals::Game.Sprites.getSprite("gear.png"),{.8*screenDimen.x,.91*screenDimen.y},0,0.1,WHITE);
        // DrawBillboard(Globals::Game.camera,*Globals::Game.Sprites.getSprite("gear.png"),{.8*GetScreenWidth(),.9*GetScreenHeight(),0},50,WHITE);
 
+        float materialAmount = Globals::Game.player->getMaterial()/100.0f;
+        DrawRectangle(.1*screenDimen.x,screenDimen.y*.9 - materialAmount, 100, materialAmount, BROWN);
+
         if (sign.lock().get())
         {
             processSign();

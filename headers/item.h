@@ -350,4 +350,16 @@ struct Factory<Battery>
 bool operator==(const Key::KeyVal& left, const Key::KeyVal& right);
 
 
+
+struct FluidDrop : public Object<RectCollider,ShapeRenderer<RECT>,FluidDrop>
+{
+    FluidDrop(float viscosity_, const Vector2& pos) : viscosity(viscosity_) { orient.pos = pos; collider.width = 3; collider.height = 3;}
+
+    virtual void onCollide(PhysicsBody& other);
+    void update(Terrain&);
+protected:
+    float viscosity = 0;
+    std::unordered_set<PhysicsBody*> lastContact;
+};
+
 #endif // ITEM_H_INCLUDED

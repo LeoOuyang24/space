@@ -21,6 +21,7 @@ struct Forces
         BOUNCE, //forces from when going out of bounds
         SWINGING,
         BOOSTING, //from boosting, player specific
+        FLUID,
         FORCE_SOURCE_SIZE //number of force sources, should always be the last member
     };
 
@@ -43,5 +44,6 @@ struct Forces
 
     static Vector2 getNormalForceMultiplier(const Shape& shape, const Vector2& totalForce, const Terrain& terrain);
 };
+
 
 #endif // PHYSICS_H

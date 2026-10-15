@@ -51,6 +51,8 @@ PlayerRenderer::PlayerRenderer(Player& owner_) : owner(owner_)
 void PlayerRenderer::render(const Shape& shape,const Color& color)
 {
 
+    Vector2 mousePos = screenToWorld(GetMousePosition(),Globals::Game.getCamera(),Globals::Game.getCurrentZ());
+
     Shape shape2 = shape;
     switch (owner.state)
     {
@@ -75,7 +77,6 @@ void PlayerRenderer::render(const Shape& shape,const Color& color)
         }
         if (owner.holding.lock().get())
         {
-            Vector2 mousePos = screenToWorld(GetMousePosition(),Globals::Game.getCamera(),Globals::Game.getCurrentZ());
             DrawArrow3D(toVector3(shape2.orient.pos),
                        toVector3(shape2.orient.pos + Vector2Normalize(mousePos - shape2.orient.pos)*owner.get_power()*5),RED,5);
         }
@@ -85,6 +86,10 @@ void PlayerRenderer::render(const Shape& shape,const Color& color)
     default:
         break;
     }
+
+    DrawLine3D(toVector3(owner.getPos()),toVector3(mousePos),RED,10);
+    DrawSphere(toVector3(mousePos),10,RED);
+
     Debug::debugForces(owner);
 }
 
@@ -224,16 +229,47 @@ void Player::handleControls()
                     power = 0;
                 }
             }
-            else //boosting logic, can only be done if not holding something
+            else //logic for when you are not holding something
             {
-                if (IsMouseButtonPressed(MOUSE_BUTTON_RIGHT) && !onGround && !boosted)
+                Vector2 mouseWorldPos = screenToWorld(GetMousePosition(),Globals::Game.getCamera(),Globals::Game.getCurrentZ());
+                Terrain* terrain = Globals::Game.getCurrentTerrain();
+                if (IsMouseButtonDown(MOUSE_BUTTON_LEFT))
                 {
+                    if (terrain)
+                    {
+                        Vector2 surfacePoint = terrain->lineBlockIntersect(getPos(),mouseWorldPos,false);
+                        int blocks = 0;
+                        terrain->forEachPos([&blocks,terrain](const Vector2& pos)
+                        {
+                            if (terrain->blockExists(pos))
+                            {
+                                blocks++;
+                            }
+                        },surfacePoint,PLAYER_DIG_RADIUS);
+                        terrain->remove(surfacePoint,PLAYER_DIG_RADIUS);
+
+                        material += blocks;
+                    }
+                }
+                else if (IsMouseButtonDown(MOUSE_BUTTON_RIGHT))
+                {
+                    if (onGround && terrain)
+                    {
+                        terrain->forEachPos([this,terrain](const Vector2& pos)
+                        {
+                            if (!terrain->blockExists(pos,false,false) && material)
+                            {
+                                material --;
+                                terrain->addBlock(pos,{BROWN});
+                            }
+                        },mouseWorldPos,PLAYER_DIG_RADIUS);
+                    }
+                    else if (!boosted)
+                    {
                     forces.addFriction(0);
                     speed = 0;
 
-                    Vector2 direction = Vector2Normalize(screenToWorld(GetMousePosition(),
-                                                  Globals::Game.Camera.getCamera(),
-                                                  Globals::Game.getCurrentZ()) - getPos());
+                    Vector2 direction = Vector2Normalize(mouseWorldPos - getPos());
                     boosted = true;
 
                     forces.addForce(direction*8,Forces::BOOSTING);
@@ -244,6 +280,7 @@ void Player::handleControls()
 
                                         return count >= 10;
                                    });
+                    }
 
                 }
             }

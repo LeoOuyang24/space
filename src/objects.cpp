@@ -190,7 +190,7 @@ void PhysicsBody::applyForces(Terrain& terrain)
         lastGravityContact = Globals::getCurrentFrame();
     }
 
-    Debug::debugForces(*this);
+    //Debug::debugForces(*this);
 
 
 }

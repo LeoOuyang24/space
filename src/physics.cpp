@@ -13,3 +13,4 @@ Vector2 Forces::getNormalForceMultiplier(const Shape& shape, const Vector2& tota
     return {terrain.blockExists(horiz) ? -1 : 1, terrain.blockExists(vert) ? -1 : 1};
 
 }
+

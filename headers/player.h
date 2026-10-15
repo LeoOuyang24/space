@@ -70,6 +70,8 @@ struct Player : public Object<PlayerCollider,PlayerRenderer,Player>
 
     static constexpr float PLAYER_MAX_POWER = 500;
 
+    static constexpr int PLAYER_DIG_RADIUS = 10;
+
     enum State
     {
         WALKING = 0,
@@ -107,7 +109,11 @@ struct Player : public Object<PlayerCollider,PlayerRenderer,Player>
     make_getter(aimAngle,float);
     make_getter(dying,int);
     make_getter(power,float);
-
+    
+    int getMaterial()
+    {
+        return material;
+    }
 
 private:
 
@@ -116,6 +122,9 @@ private:
     float aimAngle = 0; //aim for charging
     float power = 0; //charging power
     int dying = 0; //press and hold to die
+
+    int material = 0;
+
 };
 
 
