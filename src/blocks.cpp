@@ -135,7 +135,7 @@ Rectangle Terrain::getBlockRect(const Vector2& pos)
     Vector2 rounded = roundPos(pos);
     return {rounded.x,rounded.y,Terrain::BLOCK_DIMEN,Terrain::BLOCK_DIMEN};
 }
-void Terrain::addBlock(const Vector2& pos, const Block& block, bool draw)
+void Terrain::addBlock(const Vector2& pos, const Block& block, bool draw, bool addGrav)
 {
 
     size_t index = pointToIndex(pos);
@@ -184,7 +184,7 @@ void Terrain::addBlock(const Vector2& pos, const Block& block, bool draw)
     terrainEstimate[pos] += trueAdd ?  1 : 
                                 trueRemove ? -1 : 
                                               0;
-    if (trueAdd || trueRemove)
+    if (addGrav && (trueAdd || trueRemove))
     {
         field.addBlock(pos,trueRemove,magnitude);
     }
@@ -297,9 +297,10 @@ void Terrain::generatePlanet(const Vector2& center, int radius, const Color& col
 {
     drawBlocks();
 
-    forEachPos([this,color](const Vector2& pos){
-                    addBlock(pos,{color});
-               },center,radius);
+    forEachPos([this,color](const Vector2& pos)
+            {
+                addBlock(pos,{color});
+            },center,radius);
 
     endDrawBlocks();
 }

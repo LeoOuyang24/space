@@ -81,7 +81,6 @@ Frames Globals::getCurrentFrame()
 
 void Globals::init()
 {
-
     SetExitKey(DEBUG ? KEY_ESCAPE : KEY_NULL);
 
     Sprites.addSprites("sprites");
@@ -99,7 +98,6 @@ void Globals::init()
     Player* ptr = new Player(Vector2(5500,5500));
     player.reset(ptr);
     Camera.init({Terrain::MAX_TERRAIN_SIZE,Terrain::MAX_TERRAIN_SIZE},CAMERA_Z_DISP);
-
 }
 
 //benchmark to test how fast terrain collision is
@@ -112,6 +110,7 @@ void benchmark()
         Globals::Game.terrain.getTerrain(0)->lineBlockIntersect(start,end,false);
     }
 }
+
 
 void Globals::update()
 {

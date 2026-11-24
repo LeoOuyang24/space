@@ -72,6 +72,9 @@ struct Player : public Object<PlayerCollider,PlayerRenderer,Player>
 
     static constexpr int PLAYER_DIG_RADIUS = 10;
 
+    //set to true to enable player digging
+    static constexpr bool ENABLE_MODIFY_TERRAIN = false;
+
     enum State
     {
         WALKING = 0,

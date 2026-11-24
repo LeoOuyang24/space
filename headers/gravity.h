@@ -19,7 +19,6 @@ struct GravityField
      */
     void addBlock(const Vector2& pos, bool remove = false, float magnitude = 1.0f);
 
-
     /**
      * @brief Returns the gravity field at the given position
      * 

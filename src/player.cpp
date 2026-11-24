@@ -87,8 +87,11 @@ void PlayerRenderer::render(const Shape& shape,const Color& color)
         break;
     }
 
-    DrawLine3D(toVector3(owner.getPos()),toVector3(mousePos),RED,10);
-    DrawSphere(toVector3(mousePos),10,RED);
+    if constexpr (Player::ENABLE_MODIFY_TERRAIN)
+    {
+        DrawLine3D(toVector3(owner.getPos()),toVector3(mousePos),RED,10);
+        DrawSphere(toVector3(mousePos),10,RED);
+    }
 
     Debug::debugForces(owner);
 }
@@ -235,34 +238,33 @@ void Player::handleControls()
                 Terrain* terrain = Globals::Game.getCurrentTerrain();
                 if (IsMouseButtonDown(MOUSE_BUTTON_LEFT))
                 {
-                    if (terrain)
+                     if constexpr (ENABLE_MODIFY_TERRAIN)
                     {
-                        Vector2 surfacePoint = terrain->lineBlockIntersect(getPos(),mouseWorldPos,false);
-                        int blocks = 0;
-                        terrain->forEachPos([&blocks,terrain](const Vector2& pos)
+                        if (terrain)
                         {
-                            if (terrain->blockExists(pos))
+                            Vector2 surfacePoint = terrain->lineBlockIntersect(getPos(),mouseWorldPos,false);
+                            int blocks = 0;
+                            terrain->forEachPos([&blocks,terrain](const Vector2& pos)
                             {
-                                blocks++;
-                            }
-                        },surfacePoint,PLAYER_DIG_RADIUS);
-                        terrain->remove(surfacePoint,PLAYER_DIG_RADIUS);
+                                if (terrain->blockExists(pos))
+                                {
+                                    blocks++;
+                                }
+                            },surfacePoint,PLAYER_DIG_RADIUS);
+                            terrain->remove(surfacePoint,PLAYER_DIG_RADIUS);
 
-                        material += blocks;
+                            material += blocks;
+                        }
                     }
                 }
                 else if (IsMouseButtonDown(MOUSE_BUTTON_RIGHT))
                 {
                     if (onGround && terrain)
                     {
-                        terrain->forEachPos([this,terrain](const Vector2& pos)
+                        if constexpr (ENABLE_MODIFY_TERRAIN)
                         {
-                            if (!terrain->blockExists(pos,false,false) && material)
-                            {
-                                material --;
-                                terrain->addBlock(pos,{BROWN});
-                            }
-                        },mouseWorldPos,PLAYER_DIG_RADIUS);
+                            terrain->generatePlanet(mouseWorldPos,PLAYER_DIG_RADIUS,BROWN);
+                        }
                     }
                     else if (!boosted)
                     {

@@ -116,7 +116,7 @@ struct Terrain
      * @param block the Block to add
      * @param draw wheter or not to draw to our texture. You almost always want this, but when we are loading a level, we don't because we can just load the image in one go
      */
-    void addBlock(const Vector2& pos, const Block& block, bool draw = true);
+    void addBlock(const Vector2& pos, const Block& block, bool draw = true, bool addGrav = true);
     //remove all blocks in area
     void remove(const Vector2& pos, int radius);
     void clear();
