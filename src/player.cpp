@@ -1,6 +1,8 @@
 #include <iostream>
 #include <algorithm>
 
+#include "../headers/resources_math.h"
+
 #include "../headers/player.h"
 
 #include "../headers/debug.h"
@@ -87,11 +89,10 @@ void PlayerRenderer::render(const Shape& shape,const Color& color)
         break;
     }
 
-    if constexpr (Player::ENABLE_MODIFY_TERRAIN)
-    {
+    #ifdef ENABLE_MODIFY_TERRAIN
         DrawLine3D(toVector3(owner.getPos()),toVector3(mousePos),RED,10);
         DrawSphere(toVector3(mousePos),10,RED);
-    }
+    #endif
 
     Debug::debugForces(owner);
 }
@@ -119,6 +120,7 @@ void Player::update(Terrain& terrain)
         {
             forces.setForce({0,0},Forces::GRAVITY); //player specifically should not bounce at all
             forces.setForce({0,0},Forces::JUMP);
+            
             Object::adjustAngle(terrain);
             Object::stayOnGround(terrain);
 
@@ -148,8 +150,24 @@ void Player::update(Terrain& terrain)
         }
         else if (onGround)
         {
+            #ifndef ENABLE_FUEL
             saveResetState();
+            #endif
         }
+        else 
+        {
+            Vector2 grav = forces.getForce(Forces::GRAVITY);
+            Vector2 invert = {grav.y,grav.x*-1};
+            float gravAngle = atan2(invert.y,invert.x);
+            //orient.rotation += lerpAngle(orient.rotation,gravAngle,.1);
+        }
+
+        #ifdef ENABLE_FUEL
+            if (fuel <= 0)
+            {
+                setDead(true);
+            }
+        #endif
 
         if (PhysicsBody* ptr = getHolding())
         {
@@ -159,6 +177,7 @@ void Player::update(Terrain& terrain)
             ptr->setOrient(o);
             ptr->set_followGravity(false);
         }
+
     }
 }
 
@@ -195,7 +214,7 @@ void Player::handleControls()
                 }
                 else //but in the air, we have to reverse our momentum incrementally
                 {
-                    float ratio = std::max(0.0f,1 - static_cast<float>(getFreeFallDuration())/PLAYER_AIR_ACCEL_TIME);
+                    float ratio = 1;//std::max(0.0f,1 - static_cast<float>(Globals::getCurrentFrame() - launchTime)/PLAYER_AIR_ACCEL_TIME);
                     speed += PLAYER_AIR_ACCEL*(2*((orient.facing && IsKeyDown(KEY_D)) || (!orient.facing && IsKeyDown(KEY_A))) - 1)*ratio;
                 }
                 speed = Clamp(speed,-maxSpeed,maxSpeed);//prevent speed from exceeding maximum
@@ -203,14 +222,17 @@ void Player::handleControls()
             }
             if (IsKeyPressed(KEY_SPACE) && onGround)
             {
-
+                float jumpMag = -7;
                 Vector2 jump = IsKeyDown(KEY_LEFT_CONTROL) && !holding.lock().get() ?
                                     orient.getNormal()*-5 + orient.getFacingVector()*6 :
-                                    orient.getNormal()*-8;
+                                    orient.getNormal()*jumpMag;
+                orient.pos.y += jump.y;
+                orient.pos.x += jump.x;
                 forces.setForce(jump,Forces::JUMP);
 
                 //set_wasOnGround(true);
                 //set_onGround(false);
+                launchTime = Globals::getCurrentFrame();
             }
             if (PhysicsBody* body = holding.lock().get())
             {
@@ -238,8 +260,7 @@ void Player::handleControls()
                 Terrain* terrain = Globals::Game.getCurrentTerrain();
                 if (IsMouseButtonDown(MOUSE_BUTTON_LEFT))
                 {
-                     if constexpr (ENABLE_MODIFY_TERRAIN)
-                    {
+                    #ifdef ENABLE_MODIFY_TERRAIN
                         if (terrain)
                         {
                             Vector2 surfacePoint = terrain->lineBlockIntersect(getPos(),mouseWorldPos,false);
@@ -255,33 +276,35 @@ void Player::handleControls()
 
                             material += blocks;
                         }
-                    }
+                    #endif
                 }
                 else if (IsMouseButtonDown(MOUSE_BUTTON_RIGHT))
                 {
                     if (onGround && terrain)
                     {
-                        if constexpr (ENABLE_MODIFY_TERRAIN)
-                        {
+                        #ifdef ENABLE_MODIFY_TERRAIN
                             terrain->generatePlanet(mouseWorldPos,PLAYER_DIG_RADIUS,BROWN);
-                        }
+                        #endif
                     }
                     else if (!boosted)
                     {
-                    forces.addFriction(0);
-                    speed = 0;
+                        forces.addFriction(0);
+                        speed = 0;
 
-                    Vector2 direction = Vector2Normalize(mouseWorldPos - getPos());
-                    boosted = true;
+                        Vector2 direction = Vector2Normalize(mouseWorldPos - getPos());
+                        boosted = true;
 
-                    forces.addForce(direction*8,Forces::BOOSTING);
+                        forces.addForce(direction*8,Forces::BOOSTING);  
+                        #ifdef ENABLE_FUEL
+                            fuel -= 1;
+                        #endif
 
-                    Sequences::add(false,[pos = orient.pos + orient.getNormal()*GetDimen(getShape()).y,rot=orient.rotation](int count){
-                                   DrawSprite3D(Globals::Game.Sprites.getSprite("mid-air-boost.png"),
-                                                  Rectangle(pos.x,pos.y,40,20),rot,Color(255,255,255,255-255*count/10.0));
+                        Sequences::add(false,[pos = orient.pos + orient.getNormal()*GetDimen(getShape()).y,rot=orient.rotation](int count){
+                                    DrawSprite3D(Globals::Game.Sprites.getSprite("mid-air-boost.png"),
+                                                    Rectangle(pos.x,pos.y,40,20),rot,Color(255,255,255,255-255*count/10.0));
 
-                                        return count >= 10;
-                                   });
+                                            return count >= 10;
+                                    });
                     }
 
                 }
@@ -302,6 +325,7 @@ void Player::handleControls()
                 forces.addForce(orient.getNormal()*-12*(1 + power/PLAYER_MAX_POWER),Forces::JUMP);
                 power = 0;
                 aimAngle = 0;
+                setState(WALKING);
             }
             else
             {
@@ -321,6 +345,13 @@ void Player::handleControls()
     {
         speed = trunc(speed*(onGround ? GROUND_FRICTION : AIR_FRICTION),3); //apply friction, which is different than normal force friction applied to all objects
     }
+
+    #ifdef ENABLE_FUEL
+        if (abs(speed) > 0 && leftRight)
+        {
+            fuel -= std::min(abs(speed),1.0f);
+        }
+    #endif
 
     forces.setForce(orient.getFacingVector()*speed,Forces::MOVE);  
 
@@ -368,6 +399,11 @@ void Player::resetPlayer()
     holding.reset(); //drop what we're holding
     setDead(false);
     setState(DEAD);
+
+    #ifdef ENABLE_FUEL
+        fuel = MAX_PLAYER_FUEL;
+    #endif
+
     tangible = false;
         Sequences::add(false,[start=GetTime(),rect=Rectangle(getPos().x, getPos().y, 500, 500)](int frames){
                        const Anime* a = Globals::Game.Sprites.getAnime("death.png");

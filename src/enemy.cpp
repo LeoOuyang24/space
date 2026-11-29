@@ -12,16 +12,41 @@ GrapplePoint::GrapplePoint()
 void GrapplePoint::update(Terrain& terrain)
 {
     Object<CircleCollider,TextureRenderer,GrapplePoint>::update(terrain);
+    Player* player = static_cast<Player*>(Globals::Game.getPlayer());
 
     if (Vector2DistanceSqr(screenToWorld(GetMousePosition(),Globals::Game.Camera.getCamera(),Globals::Game.getCurrentZ()),getPos()) <= collider.radius*collider.radius &&
-        IsMouseButtonDown(MOUSE_LEFT_BUTTON)
+        IsMouseButtonDown(MOUSE_LEFT_BUTTON) && 
+        !ropeLength
         )
     {
-        Player* playuh = static_cast<Player*>(Globals::Game.getPlayer());
-       /* playuh->setState(Player::SWINGING);
-        playuh->setGrapplePoint(getPos());
-        playuh->grappleForce = playuh->forces.getTotalForce();*/
-        playuh->forces.addForce({Vector2Normalize(getPos() - playuh->getPos())},Forces::SWINGING);
+        ropeLength = Vector2Length(getPos() - player->getPos());
+        Vector2 ropeForce = getPos() - player->getPos();
+        player->grapplePoint = getPos();
+        Vector2 total = player->forces.getTotalForce();
+        player->forces.addFriction(0,Forces::GRAVITY);
+        //player->forces.setForce(Vector2{ropeForce.y*-1,ropeForce.x}*Vector2Length(total),Forces::SWINGING);
+    }
+    if (ropeLength && IsMouseButtonDown(MOUSE_BUTTON_LEFT))
+    {
+        Debug::addDeferRender([swingForce = player->forces.getForce(Forces::SWINGING),playerPos=player->getPos(),pos=getPos()](){
+            DrawLine3D(toVector3(pos),toVector3(playerPos),RED,3);
+            DrawLine3D(toVector3(playerPos), toVector3(playerPos + swingForce*50), PINK, 5);
+        });
+        Vector2 ropeForce = getPos() - player->getPos();
+        Vector2 grav = player->forces.getForce(Forces::GRAVITY);
+
+        Vector2 projRope = Vector2DotProduct(ropeForce,grav)/Vector2DotProduct(ropeForce,ropeForce)*ropeForce;
+        //player->forces.addForce(Vector2Normalize(grav - projRope)*GlobalTerrain::GRAVITY_CONSTANT,Forces::SWINGING);
+        player->forces.addForce(projRope*-1,Forces::GRAVITY);
+        //player->forces.addFriction(0,Forces::GRAVITY);
+        player->orient.rotation = atan2(ropeForce.x,ropeForce.y*-1);
+        player->setPos(getPos() - Vector2Normalize(ropeForce)*ropeLength);
+       
+    }
+    else if (!IsMouseButtonDown(MOUSE_BUTTON_LEFT))
+    {
+        ropeLength = 0;
+        player->grapplePoint = {};
     }
 }
 
@@ -270,4 +295,173 @@ void CameraMoveRegion::doTransition(Sequencer&& seq)
         transition->clear();
         transition->add(seq);
     }
+}
+
+void AIStateTracker::addStates(const std::initializer_list<std::pair<std::string,AIState>>& newStates)
+{
+    for (auto pear : newStates)
+    {
+        states[pear.first] = pear.second;
+    }
+}
+
+void AIStateTracker::setState(std::string newState, PhysicsBody& obj)
+{
+    if (states.find(newState) != states.end())
+    {
+        currentStateName = newState; 
+        stateStart = GetTime(); 
+        currentState = states[currentStateName](obj);
+    }
+    
+    /*switch (currentState)
+    {
+        case IDLE:
+        case CRAWLING:
+            stateDuration = rand()%3 + 1;
+            orient.facing = rand()%2;
+            tint = (currentState == IDLE) ? WHITE : GREEN;
+            break;
+        case FLEEING:
+            tint = BLUE;
+            stateDuration = 0;
+            break;
+    }*/
+}
+
+void AIStateTracker::update(PhysicsBody& obj)
+{
+    if (states.find(currentStateName) != states.end() && currentState)
+    {
+        std::string nextStateName = currentState(obj,GetTime() - stateStart);
+        if (nextStateName != currentStateName)
+        {
+            setState(nextStateName,obj);
+            stateStart = GetTime();
+        }
+    }
+}
+
+AIUpdateFunc Hopper::HopperIdle(PhysicsBody& obj)
+{
+    obj.orient.facing = rand()%2;
+    return [maxDur = rand()%3 + 1](PhysicsBody& body, double duration)
+    {   
+        if (duration >= maxDur)
+        {
+            return "crawling";
+        }
+        return "idle";
+    };
+}
+
+AIUpdateFunc Hopper::HopperCrawling(PhysicsBody& obj)
+{
+    obj.orient.facing = rand()%2;
+    return [](PhysicsBody& body, double duration)
+    {
+        if (body.get_onGround())
+        {
+            body.forces.addForce(body.orient.getNormal()*-2 + body.orient.getFacingVector()*5,Forces::JUMP);
+            return "idle";
+        }
+        return "crawling";
+    };
+}
+
+AIUpdateFunc Hopper::HopperFleeing(PhysicsBody& obj)
+{
+    static_cast<Hopper*>(&obj)->tired = GetTime();
+    return ([playerPos = Globals::Game.getPlayer()->getPos()](PhysicsBody& body, double duration)
+    {
+        if (body.get_onGround())
+        {
+            Vector2 disp = (Vector2Normalize(playerPos - body.getPos()) + body.orient.getNormal())*0.5*sqrt(2);
+            body.forces.addForce(disp*-8,Forces::JUMP); 
+            return "idle";
+        }
+        return "fleeing";
+    });
+}
+
+void Hopper::update(Terrain& t)
+{
+    if (GetTime() - tired >= 1 && onGround)
+    {
+        tired = 0;
+    }
+    if (Vector2DistanceSqr(Globals::Game.getPlayer()->getPos(),getPos()) < pow(100*Terrain::BLOCK_DIMEN,2) && !tired)
+    {
+        ai.setState("fleeing",*this);
+    }
+    ai.update(*this);
+    Object::update(t);
+}
+
+AIUpdateFunc Crawler::CrawlerIdle(PhysicsBody& body)
+{
+    body.orient.facing = rand()%2;
+    return [maxDur = rand()%2 + 1](PhysicsBody& body, double duration)
+    {   
+        if (duration >= maxDur)
+        {
+            return "crawling";
+        }
+        return "idle";
+    };
+}
+
+AIUpdateFunc Crawler::CrawlerCrawling(PhysicsBody& obj)
+{
+    obj.orient.facing = rand()%2;
+    return [totalDur = rand()%2 + 1](PhysicsBody& body, double duration)
+    {
+        if (body.get_onGround())
+        {
+            body.forces.addForce(body.orient.getFacingVector()*2,Forces::MOVE);
+            return "crawling";
+        }
+        return duration >= totalDur ? "idle" : "crawling";
+    };
+}
+
+
+AIUpdateFunc Crawler::CrawlerFlee(PhysicsBody&)
+{
+
+    return [](PhysicsBody& body, double duration)
+    {
+        Vector2 playerPos = Globals::Game.getPlayer()->getPos();
+        double dist = Vector2DistanceSqr(playerPos,body.getPos());
+        Vector2 disp = (playerPos - body.getPos())*1.0/dist;
+        Vector2 facingVec = body.orient.getFacingVector();
+        float proj = Vector2DotProduct(facingVec,disp)/Vector2DotProduct(facingVec,facingVec);
+
+        Vector2 projected = disp*proj;
+
+        Debug::addDeferRender([pos=body.getPos(),projected](){DrawSphere(toVector3(pos + projected*100),2,PURPLE);});
+        if (proj < 0)
+        {
+            body.orient.facing = !body.orient.facing;
+        }
+        if (dist <= FLEE_RADIUS*FLEE_RADIUS)
+        {
+            body.forces.addForce(body.orient.getFacingVector()*-1,Forces::MOVE);
+        }
+        else if (dist > SEARCH_RADIUS*SEARCH_RADIUS)
+        {
+            return rand()%2 ? "crawling" : "idling";
+        }
+        return "fleeing";
+    };
+}
+
+void Crawler::update(Terrain& t)
+{
+    if (Vector2DistanceSqr(Globals::Game.getPlayer()->getPos(),getPos()) <= SEARCH_RADIUS*SEARCH_RADIUS)
+    {
+        ai.setState("fleeing",*this);
+    }
+    ai.update(*this);
+    Object::update(t);
 }

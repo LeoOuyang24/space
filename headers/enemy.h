@@ -9,6 +9,7 @@
 
 struct GrapplePoint : public Object<CircleCollider,TextureRenderer,GrapplePoint>
 {
+    float ropeLength = 0;
     GrapplePoint();
     void update(Terrain& terrain);
 };
@@ -354,5 +355,147 @@ struct Factory<GreatWeapon>
     using Base = FactoryBase<GreatWeapon,
                     access<GreatWeapon,&GreatWeapon::orient,&Orient::pos>>;
 };
+
+/*struct AIState
+{
+    std::function<void(PhysicsBody&)> onSetFunc;
+    std::function<std::string(PhysicsBody&, double duration)> updateFunc;
+
+    void onSet(PhysicsBody& obj) { if (onSetFunc){onSetFunc(obj); } }
+    std::string update(PhysicsBody& obj, double duration) { if (updateFunc) { return updateFunc(obj, duration);} return "";}
+
+
+
+};*/
+
+typedef std::function<std::string(PhysicsBody&, double duration)> AIUpdateFunc ;
+typedef std::function<AIUpdateFunc(PhysicsBody&)> AIState;
+
+class AIStateTracker
+{
+    std::string currentStateName = "";
+    AIUpdateFunc currentState;
+    std::unordered_map<std::string,AIState> states;
+    double stateStart = 0;
+public:
+    void addStates(const std::initializer_list<std::pair<std::string,AIState>>&);
+    void setState(std::string newState, PhysicsBody& obj);
+    void update(PhysicsBody& obj);
+};
+
+struct Hopper : public Object<RectCollider,TextureRenderer,Hopper>
+{
+    double tired = 0;
+    AIStateTracker ai;
+
+    static AIUpdateFunc HopperIdle(PhysicsBody& body);
+    static AIUpdateFunc HopperCrawling(PhysicsBody& body);
+    static AIUpdateFunc HopperFleeing(PhysicsBody& body);
+
+    Hopper()
+    {
+        collider.width = 30;
+        collider.height = 15;
+        renderer.setSprite(Globals::Game.Sprites.getSprite("hopper.png"));
+        ai.addStates({
+            {"idle",HopperIdle},
+            {"crawling",HopperCrawling},
+            {"fleeing", HopperFleeing}
+        });
+        ai.setState("idle",*this);
+    }
+    void update(Terrain& t);
+    //void setState(AIStates newState);
+
+};
+
+template<>
+struct Factory<Hopper>
+{
+    static constexpr char ObjectName[] = "hopper";
+
+    using Base = FactoryBase<Hopper,
+                    access<Hopper,&Hopper::orient,&Orient::pos>>;
+};
+
+class Crawler : public Object<RectCollider,TextureRenderer,Crawler>
+{
+    AIStateTracker ai; 
+    static constexpr float FLEE_RADIUS = 50;
+    static constexpr float SEARCH_RADIUS = 100;
+
+    static AIUpdateFunc CrawlerIdle(PhysicsBody& body);
+    static AIUpdateFunc CrawlerCrawling(PhysicsBody& body);
+    static AIUpdateFunc CrawlerFlee(PhysicsBody& body);
+public:
+    Crawler()
+    {
+        collider.width = 30;
+        collider.height = 30;
+        renderer.setSprite(Globals::Game.Sprites.getSprite("crawler.png"));
+        ai.addStates({
+            {"idle",CrawlerIdle},
+            {"crawling",CrawlerCrawling},
+            {"fleeing", CrawlerFlee}
+        });
+    }
+    void update(Terrain& t);
+};
+
+class Boid : public Object<RectCollider,TextureRenderer,Boid>
+{
+    AIStateTracker ai; 
+public:
+    Boid()
+    {
+        collider.width = 40;
+        collider.height = 20;
+        renderer.setSprite(Globals::Game.Sprites.getSprite("boid.png"));
+        ai.addStates({
+            {"gliding",[](PhysicsBody& body)
+                    {
+                        body.orient.facing = rand()%2;
+                        body.orient.rotation += rand()%30*M_PI/180;
+                        return [dur=rand()%2+1](PhysicsBody& body, double duration)
+                        {
+                            return duration >= dur || body.get_onGround() ? "flying" : "gliding";
+                        };
+                    }},
+            {"flying",[](PhysicsBody& body)
+                    {
+                        return [](PhysicsBody& body, double duration)
+                        {
+                            Vector2 grav = body.forces.getForce(Forces::GRAVITY);
+
+                            Vector2 facing = body.orient.getFacingVector();
+                            Vector2 norm = body.orient.getNormal();
+                            if (body.get_onGround())
+                            {
+                                body.forces.addForce((norm*-10),Forces::JUMP);
+                                return "flying";
+                            }
+                            else if (Vector2LengthSqr(grav) <= 1)
+                            {
+                                body.forces.addForce(facing*10,Forces::MOVE);
+                                return "gliding";
+                            }
+
+                            Vector2 projFacing = Vector2DotProduct(grav,facing)/Vector2DotProduct(facing,facing)*facing;
+                            Vector2 projNorm = Vector2DotProduct(grav,norm)/Vector2DotProduct(norm,norm)*norm;
+
+                            body.forces.addForce(projFacing + projNorm*-1,Forces::MOVE);
+                            return "gliding";
+                        };
+                    }}
+        });
+        ai.setState("flying",*this);
+    }
+    void update(Terrain& t)
+    {
+        ai.update(*this);
+        Object::update(t);
+    }
+};
+
 
 #endif // ENEMY_H_INCLUDED

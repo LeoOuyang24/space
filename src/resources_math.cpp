@@ -15,6 +15,14 @@ Vector2 trunc(const Vector2& p, int places)
     return {trunc(p.x,places),trunc(p.y,places)};
 }
 
+float lerpAngle(float start, float end, float ratio)
+{
+    start = fmod(start,M_PI*2);
+    end = fmod(end,M_PI*2);
+
+    return (end - start+ 2*M_PI*(abs(end - start) > M_PI)*(start > M_PI/2 ? 1 : -1))*ratio;
+}
+
 std::ostream& operator<<(std::ostream &os,const Vector2& vec)
 {
     os << vec.x << " " << vec.y;

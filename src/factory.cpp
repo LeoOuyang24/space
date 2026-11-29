@@ -11,6 +11,7 @@ std::unordered_map<std::string,std::function<PhysicsBody*(const SplitString& par
 
 void ClassDeserializer::init()
 {
+    registerName<GrapplePoint>();
     registerName<Key>();
     registerName<Portal>();
     registerName<Collectible>();
@@ -43,6 +44,10 @@ void ClassDeserializer::init()
     registerName<BigGearReceiver>();
 
     registerName<GreatWeapon>();
+    registerName<Hopper>();
+    registerName<Crawler>("crawler");
+    registerName<Boid>("boid");
+
 }
 
 std::shared_ptr<PhysicsBody> ClassDeserializer::construct(std::string_view cereal)

@@ -122,7 +122,7 @@ void Globals::update()
     {
         if (Globals::interface.getMenu() != Menus::MAIN_MENU)
         {
-            SoundLibrary::update();
+           // SoundLibrary::update();
         }
 
     float deltaTime = GetFrameTime();
@@ -219,6 +219,10 @@ void Globals::setLayer(LayerType layer)
         {
             player->setLayer(layer);
             terrain.addObject(player,layer);
+            #ifdef ENABLE_FUEL
+                player->saveResetState();
+                player->resetFuel();
+            #endif
         }
 
     }

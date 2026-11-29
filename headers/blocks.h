@@ -10,7 +10,7 @@
 
 #include <raylib.h>
 #include <raymath.h>
-#include "resources_math.h"
+#include "../headers/resources_math.h"
 #include "debug.h"
 #include "gravity.h"
 

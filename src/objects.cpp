@@ -23,19 +23,20 @@ void PhysicsBody::update(Terrain& t)
 {
     if (followGravity)
     {
+        Debug::addDeferRender([pos=getPos(),wasOnGround = get_onGround()](){DrawSphere(toVector3(pos),2,wasOnGround ? ORANGE : PINK);});
         applyForces(t);
         if (onGround)
         {
             adjustAngle(t);
 
-            //if there is a lot of force left, we bounce. Otherwise we stick with stayOnGround
-            if (Vector2LengthSqr(forces.getTotalForce()) < Forces::ON_GROUND_FORCE)
-            {
-                stayOnGround(t);
+            //if there is a lot of force left upon landing, we bounce. Otherwise we stick with stayOnGround
+            if (Vector2LengthSqr(forces.getTotalForce()) >= Forces::ON_GROUND_FORCE && !get_wasOnGround())
+            {               
+                ejectFromGround(t);
             }
             else
             {
-                ejectFromGround(t);
+                stayOnGround(t);
             }
         }
     }
@@ -167,11 +168,17 @@ void PhysicsBody::applyForces(Terrain& terrain)
     }
     Vector2 total = forces.getTotalForce();
     Vector2 oldPos = getPos();
-
+    if (!Vector2Equals(grapplePoint,{}))
+    {
+        Vector2 ropeForce = grapplePoint - oldPos;
+       // total -= Vector2DotProduct(total,ropeForce)/Vector2DotProduct(ropeForce,ropeForce)*ropeForce;
+    }
     Shape shape = getShape();
     float maxDist = Vector2LengthSqr(total);
 
     trajectory = Vector2Normalize(total)*sqrt(maxDist);
+
+    //trajectory = terrain.lineBlockIntersect(oldPos,oldPos + trajectory) - oldPos;
     setPos(oldPos + trajectory);
 
     set_wasOnGround(get_onGround());
@@ -189,10 +196,6 @@ void PhysicsBody::applyForces(Terrain& terrain)
     {
         lastGravityContact = Globals::getCurrentFrame();
     }
-
-    //Debug::debugForces(*this);
-
-
 }
 
 Vector2 PhysicsBody::downGravity(Terrain& t)
@@ -268,7 +271,7 @@ void PhysicsBody::stayOnGround(Terrain& terrain)
 
     Vector2 bruh = terrain.lineTerrainIntersect(orient.pos,orient.pos + norm*GetDimen(getShape()).y,false); //- normal*(collider.height)/2;
     
-    Vector2 newPos = bruh - Vector2Normalize(norm)*(GetDimen(getShape()).y/2  - 1);
+    Vector2 newPos = bruh - Vector2Normalize(norm)*(GetDimen(getShape()).y/2);
 
     setPos(newPos);
 }
@@ -277,6 +280,7 @@ void PhysicsBody::ejectFromGround(Terrain& terrain)
 {
     Shape shape = getShape();
     float maxDist = 0;
+    float trajDist = Vector2LengthSqr(get_trajectory());
     Vector2 direction = Vector2Normalize(get_trajectory());
     for (int i = 0; i < getShapePoints(shape.type); i ++)
     {
@@ -287,7 +291,7 @@ void PhysicsBody::ejectFromGround(Terrain& terrain)
             maxDist = std::max(maxDist,Vector2LengthSqr(surface - point));
         }
     }
-    setPos(getPos() - direction*(sqrt(maxDist) + 1));
+    setPos(getPos() - direction*(sqrt(std::min(maxDist,trajDist)) + 1));
 }
 
 void suggestButtonPress(const Shape& shape, std::string_view str)

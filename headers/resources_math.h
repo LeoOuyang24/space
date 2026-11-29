@@ -17,6 +17,9 @@
 float trunc(float x, int places);
 Vector2 trunc(const Vector2& p, int places);
 
+//given two angles, lerps them accounting for the weird wrap around between positive and negative PI
+float lerpAngle(float start, float end, float ratio);
+
 template<typename T>
 T lerp(T a, T b, float amount)
 {
