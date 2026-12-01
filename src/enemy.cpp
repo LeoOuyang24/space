@@ -50,6 +50,37 @@ void GrapplePoint::update(Terrain& terrain)
     }
 }
 
+void GrabPoint::update(Terrain& terrain)
+{
+    Player* player = static_cast<Player*>(Globals::Game.getPlayer());
+
+    if (Vector2DistanceSqr(screenToWorld(GetMousePosition(),Globals::Game.Camera.getCamera(),Globals::Game.getCurrentZ()),getPos()) <= collider.radius*collider.radius &&
+        IsMouseButtonPressed(MOUSE_LEFT_BUTTON))
+    {
+        grabbed = true;
+    }   
+    else if (IsMouseButtonReleased(MOUSE_LEFT_BUTTON))
+    {
+        grabbed = false;
+    }
+    if (grabbed)
+    {
+        player->forces.addForce(Vector2Normalize(getPos() - player->getPos()),Forces::SWINGING);
+    }
+
+    Object<CircleCollider,TextureRenderer,GrabPoint>::update(terrain);
+}
+
+void GrabPoint::render()
+{
+    if (grabbed)
+    {
+        Player* player = static_cast<Player*>(Globals::Game.getPlayer());
+        DrawLine3D(toVector3(player->getPos()),toVector3(getPos()),RED,3);
+    }   
+    Object::render();
+}
+
 void LaserBeamEnemy::render()
 {
 

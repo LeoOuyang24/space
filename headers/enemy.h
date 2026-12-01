@@ -7,6 +7,12 @@
 #include "shape.h"
 #include "conversions.h"
 
+//accessor that saves startingpos on serializing but sets startingPos and pos upon deserializing. Useful for when save objects that move around without overwriting their original positions
+inline auto saveStartPos(PhysicsBody& thing)
+{
+    return Setter<PhysicsBody,Vector2,[](PhysicsBody& obj, const Vector2& pos){ obj.setPos(pos); return pos; }>(thing,thing.orient.startingPos);
+}
+
 struct GrapplePoint : public Object<CircleCollider,TextureRenderer,GrapplePoint>
 {
     float ropeLength = 0;
@@ -20,6 +26,29 @@ struct Factory<GrapplePoint>
     static constexpr std::string ObjectName = "grapple_point";
     using Base = FactoryBase<GrapplePoint,
                                 access<GrapplePoint,&GrapplePoint::orient,&Orient::pos>
+                                >;
+};
+
+struct GrabPoint : public Object<CircleCollider,TextureRenderer,GrabPoint>
+{
+    GrabPoint()
+    {
+        collider.radius = 30;
+        followGravity = false;
+        renderer.setSprite(Globals::Game.Sprites.getSprite("weapon.png"));
+    }
+    void update(Terrain& terrain);
+    void render();
+private:
+    bool grabbed = false;
+};
+
+template<>
+struct Factory<GrabPoint>
+{
+    static constexpr std::string ObjectName = "grab_point";
+    using Base = FactoryBase<GrabPoint,
+                                saveStartPos
                                 >;
 };
 
@@ -415,7 +444,9 @@ struct Factory<Hopper>
     static constexpr char ObjectName[] = "hopper";
 
     using Base = FactoryBase<Hopper,
-                    access<Hopper,&Hopper::orient,&Orient::pos>>;
+                    GetSet<Hopper,&Hopper::getStartingPos,&Hopper::setStartingPos>::create
+                    >;
+                    //access<Hopper,&Hopper::orient,&Orient::startingPos>>;
 };
 
 class Crawler : public Object<RectCollider,TextureRenderer,Crawler>

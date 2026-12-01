@@ -40,6 +40,10 @@ struct PhysicsBody : public std::enable_shared_from_this<PhysicsBody>
     virtual void setLayer(LayerType layer);
     virtual void setPos(const Vector2& pos);
     void setPos(const Vector3& pos); //sets the z position as well, overriding layer in orient
+
+    void setStartingPos(const Vector2& pos) { orient.setStartingPos(pos); setPos(pos); }
+    Vector2 getStartingPos() const { return orient.getStartingPos(); }
+
     Forces& getForces();
     virtual void onCollide(PhysicsBody& other)
     {

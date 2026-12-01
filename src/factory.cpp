@@ -48,6 +48,7 @@ void ClassDeserializer::init()
     registerName<Crawler>("crawler");
     registerName<Boid>("boid");
 
+    registerName<GrabPoint>();
 }
 
 std::shared_ptr<PhysicsBody> ClassDeserializer::construct(std::string_view cereal)
