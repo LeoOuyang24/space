@@ -23,7 +23,6 @@ void PhysicsBody::update(Terrain& t)
 {
     if (followGravity)
     {
-        Debug::addDeferRender([pos=getPos(),wasOnGround = get_onGround()](){DrawSphere(toVector3(pos),2,wasOnGround ? ORANGE : PINK);});
         applyForces(t);
         if (onGround)
         {
@@ -246,8 +245,8 @@ void PhysicsBody::adjustAngle(Terrain& terrain)
 
     Vector2 normal = orient.getNormal();
 
-    botLeft = terrain.lineTerrainIntersect(botLeft,botLeft + normal,false);//.pos;
-    botRight = terrain.lineTerrainIntersect(botRight,botRight + normal,false);//.pos;
+    botLeft = terrain.lineTerrainIntersect(botLeft,botLeft + normal,false,isPlanet == BlockType::AIR);//.pos;
+    botRight = terrain.lineTerrainIntersect(botRight,botRight + normal,false,isPlanet == BlockType::AIR);//.pos;
 
    /* Debug::addDeferRender([botLeft,botRight](){
 
@@ -269,7 +268,8 @@ void PhysicsBody::stayOnGround(Terrain& terrain)
 
    Vector2 norm = orient.getNormal();
 
-    Vector2 bruh = terrain.lineTerrainIntersect(orient.pos,orient.pos + norm*GetDimen(getShape()).y,false); //- normal*(collider.height)/2;
+    Vector2 bruh = terrain.lineTerrainIntersect(orient.pos,orient.pos + norm*GetDimen(getShape()).y,isPlanet == BlockType::AIR); //- normal*(collider.height)/2;
+    
     
     Vector2 newPos = bruh - Vector2Normalize(norm)*(GetDimen(getShape()).y/2);
 
@@ -287,7 +287,7 @@ void PhysicsBody::ejectFromGround(Terrain& terrain)
         Vector2 point = getIthShapePoint(shape,i);
         if (terrain.blockExists(point))
         {
-            Vector2 surface = terrain.lineTerrainIntersect(point,point + direction,false);
+            Vector2 surface = terrain.lineTerrainIntersect(point,point + direction,false,isPlanet == BlockType::AIR);
             maxDist = std::max(maxDist,Vector2LengthSqr(surface - point));
         }
     }

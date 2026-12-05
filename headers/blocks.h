@@ -130,9 +130,9 @@ struct Terrain
 
      //returns the point that an object moving from "a" to "b" would stop at after hitting terrain, returns "b" if there is a clear path
      //isSolid = true if we wish to stop at a SOLID block. False, if we want to stop at any block that is not AIR
-    Vector2 lineBlockIntersect(const Vector2& a, const Vector2& b, bool isSolid = true) const;
+    Vector2 lineBlockIntersect(const Vector2& a, const Vector2& b, bool isSolid = true, bool checkPlanets = true) const;
     //same as above, except we'll move "a" out of terrain first.
-    Vector2 lineTerrainIntersect(const Vector2& a, const Vector2& b, bool isSolid = true) const;
+    Vector2 lineTerrainIntersect(const Vector2& a, const Vector2& b, bool isSolid = true, bool checkPlanets = true) const;
 
     Vector2 nearestPos(const Vector2& vec);
     Rectangle getBlockRect(const Vector2& vec); //returns the rectangle of a block at that position
@@ -221,9 +221,9 @@ private:
      * @param isSolid 
      * @return Vector2 
      */
-    Vector2 lineBlockIntersect(const Vector2& a, const Vector2& b, CheckFunc check) const;
+    Vector2 lineBlockIntersect(const Vector2& a, const Vector2& b, CheckFunc check, bool checkPlanets) const;
     //same as above, except we'll move "a" out of terrain first.
-    Vector2 lineTerrainIntersect(const Vector2& a, const Vector2& b, CheckFunc check) const;
+    Vector2 lineTerrainIntersect(const Vector2& a, const Vector2& b, CheckFunc check, bool checkPlanets) const;
 
     bool isDrawing = false; //true if BeginTextureMode has been called, allowing us to batch draw planets
 

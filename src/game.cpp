@@ -340,19 +340,18 @@ Texture2D Globals::getBG()
     return worlds[curWorld].bg;
 }
 
-void Globals::addObject(PhysicsBody& body, Orient o)
+std::shared_ptr<PhysicsBody> Globals::addObject(PhysicsBody& body, Orient o)
 {
     body.setOrient(o);
-    addObject(std::shared_ptr<PhysicsBody>(&body));
+    return addObject(std::shared_ptr<PhysicsBody>(&body));
 }
 
-void Globals::addObject(PhysicsBody& body, LayerType layer)
+std::shared_ptr<PhysicsBody> Globals::addObject(PhysicsBody& body, LayerType layer)
 {
-    addObject(body,{body.getPos(),layer});
-
+    return addObject(body,{body.getPos(),layer});
 }
 
-void Globals::addObject(std::shared_ptr<PhysicsBody> ptr, LayerType layer)
+std::shared_ptr<PhysicsBody> Globals::addObject(std::shared_ptr<PhysicsBody> ptr, LayerType layer)
 {
     if (ptr.get())
     {
@@ -362,15 +361,16 @@ void Globals::addObject(std::shared_ptr<PhysicsBody> ptr, LayerType layer)
         terrain.addObject(ptr,layer);
         ptr->onAdd();
     }
-
+    return ptr;
 }
 
-void Globals::addObject(std::shared_ptr<PhysicsBody> ptr)
+std::shared_ptr<PhysicsBody> Globals::addObject(std::shared_ptr<PhysicsBody> ptr)
 {
     if (ptr.get())
     {
-        addObject(ptr,ptr->getOrient().layer);
+        return addObject(ptr,ptr->getOrient().layer);
     }
+    return {};
 }
 
 PhysicsBody* Globals::getPlayer()

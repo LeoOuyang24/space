@@ -221,7 +221,6 @@ struct Object : public PhysicsBody
         return forces;
     }
 protected:
-
     void adjustAngle(Terrain& terrain)
     {
         //if on ground, adjust our angle based on the angle of the terrain

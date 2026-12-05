@@ -496,3 +496,72 @@ void Crawler::update(Terrain& t)
     ai.update(*this);
     Object::update(t);
 }
+
+Vector2 Vine::VineNode::getNextPos()
+{
+    float mag = getMaxDisp();
+    Vector2 nextPos = getPos() + orient.getNormal()*mag*-1;
+    if (!Vector2Equals(nextDisp,{}))
+    {
+        nextPos = getPos() + Vector2Normalize(nextDisp)*mag;
+    }
+    return nextPos;
+}
+
+void Vine::VineNode::interactWith(PhysicsBody& other)
+{
+    if (up.lock())
+    {
+        other.forces.addForce(Vector2Normalize(up.lock()->getPos() - other.getPos())*3,Forces::SWINGING); 
+    }
+}
+
+void Vine::VineNode::collideWith(PhysicsBody& other)
+{
+    if (&other == Globals::Game.getPlayer())
+    {
+        nextDisp = getPos() - other.getPos();
+    }
+}
+
+void Vine::VineNode::update(Terrain& t)
+{
+    if (auto nextPtr = up.lock())
+    {
+        Vector2 nextPos = getNextPos();
+        nextDisp = {}; //reset nextDisp
+        //nextPtr->setPos(nextPtr->getPos() + (nextPos - nextPtr->getPos())*.1f);
+        nextPtr->forces.setForce((nextPos - nextPtr->getPos())*.1f,Forces::MOVE);
+
+        nextPtr->setPos(getPos() + Vector2ClampValue(nextPtr->getPos() - getPos(),0,getMaxDisp()));
+
+        Vector2 gravVector = nextPtr->forces.getForce(Forces::GRAVITY);
+        Vector2 norm = orient.getNormal();
+        nextPtr->forces.addForce(norm*Vector2DotProduct(gravVector,norm)/Vector2DotProduct(norm,norm)*-1,Forces::GRAVITY);
+        nextPtr->orient.rotation = orient.rotation;
+    }
+    if (auto downPtr = down.lock())
+    {
+        Vector2 downPos = downPtr->getNextPos();
+        //forces.addForce(Vector2Normalize(downPos - getPos())*.1f,Forces::MOVE);
+
+    }
+    //Vector2 moveForce = next->forces.getForce(Forces::MOVE);
+    Object::update(t);
+}
+
+void Vine::onAdd()
+{
+    std::shared_ptr<VineNode> up;
+    for (int i = 0; i < 1; i ++) //creates the vines from top to bottom
+    {
+        auto current = std::static_pointer_cast<VineNode>(Globals::Game.addObject(*(new VineNode()),orient));
+        if (up)
+        {
+            up->setDown(current);
+            current->setUp(up);
+        }
+        up = current;
+    }
+    dead = true;
+}
