@@ -154,12 +154,12 @@ void Player::update(Terrain& terrain)
             saveResetState();
             #endif
         }
-        else 
+        else if (faceGravity)
         {
             Vector2 grav = forces.getForce(Forces::GRAVITY);
             Vector2 invert = {grav.y,grav.x*-1};
             float gravAngle = atan2(invert.y,invert.x);
-            //orient.rotation += lerpAngle(orient.rotation,gravAngle,.1);
+            orient.rotation += lerpAngle(orient.rotation,gravAngle,.1);
         }
 
         #ifdef ENABLE_FUEL
@@ -229,6 +229,7 @@ void Player::handleControls()
                 orient.pos.y += jump.y;
                 orient.pos.x += jump.x;
                 forces.setForce(jump,Forces::JUMP);
+                //faceGravity = IsKeyDown(KEY_LEFT_CONTROL); 
 
                 //set_wasOnGround(true);
                 //set_onGround(false);

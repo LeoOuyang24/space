@@ -533,22 +533,19 @@ class Vine : public Object<CircleCollider,NoRenderer,Vine>
     class VineNode : public Object<RectCollider,TextureRenderer,VineNode>
     {
         std::weak_ptr<VineNode> up;
-        std::weak_ptr<VineNode> down;
 
         Vector2 nextDisp = {};
         Vector2 getNextPos();
         std::shared_ptr<PhysicsBody> climber;
     public:
-        VineNode()
+        VineNode(std::shared_ptr<VineNode> up_) : up(up_)
         {
             //collider.radius = 30;
             collider.width = 30;
             collider.height = 60;
             renderer.setSprite(Globals::Game.Sprites.getSprite("leaf.png"));
-            isPlanet = SOLID;
         }
         float getMaxDisp() { return std::max(collider.width,collider.height); }
-        void setDown(std::shared_ptr<VineNode> down_) { down = down_; }
         void setUp(std::shared_ptr<VineNode> up_) { up = up_; }
         void interactWith(PhysicsBody& other);
         void collideWith(PhysicsBody& other);

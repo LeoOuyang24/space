@@ -139,6 +139,7 @@ private:
     double launchTime = 0;
 
     int material = 0;
+    bool faceGravity = false;
 };
 
 

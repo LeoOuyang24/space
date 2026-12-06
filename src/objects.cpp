@@ -172,7 +172,6 @@ void PhysicsBody::applyForces(Terrain& terrain)
         Vector2 ropeForce = grapplePoint - oldPos;
        // total -= Vector2DotProduct(total,ropeForce)/Vector2DotProduct(ropeForce,ropeForce)*ropeForce;
     }
-    Shape shape = getShape();
     float maxDist = Vector2LengthSqr(total);
 
     trajectory = Vector2Normalize(total)*sqrt(maxDist);
@@ -248,13 +247,6 @@ void PhysicsBody::adjustAngle(Terrain& terrain)
     botLeft = terrain.lineTerrainIntersect(botLeft,botLeft + normal,false,isPlanet == BlockType::AIR);//.pos;
     botRight = terrain.lineTerrainIntersect(botRight,botRight + normal,false,isPlanet == BlockType::AIR);//.pos;
 
-   /* Debug::addDeferRender([botLeft,botRight](){
-
-                          DrawCircle3D({botLeft.x,botLeft.y,Globals::Game.getCurrentZ()},2,{},0,BLUE);
-                          DrawCircle3D({botRight.x,botRight.y,Globals::Game.getCurrentZ()},2,{},0,BLUE);
-                          DrawLine3D(toVector3(botLeft),toVector3(botRight),BLUE,1);
-                          }); */
-
     float newAngle = trunc(atan2(botRight.y - botLeft.y, botRight.x - botLeft.x),3);
 
     if (trunc(abs(newAngle - orient.rotation),2) > .001)
@@ -268,7 +260,7 @@ void PhysicsBody::stayOnGround(Terrain& terrain)
 
    Vector2 norm = orient.getNormal();
 
-    Vector2 bruh = terrain.lineTerrainIntersect(orient.pos,orient.pos + norm*GetDimen(getShape()).y,isPlanet == BlockType::AIR); //- normal*(collider.height)/2;
+    Vector2 bruh = terrain.lineTerrainIntersect(orient.pos,orient.pos + norm*GetDimen(getShape()).y,false,isPlanet == BlockType::AIR); //- normal*(collider.height)/2;
     
     
     Vector2 newPos = bruh - Vector2Normalize(norm)*(GetDimen(getShape()).y/2);
@@ -285,7 +277,7 @@ void PhysicsBody::ejectFromGround(Terrain& terrain)
     for (int i = 0; i < getShapePoints(shape.type); i ++)
     {
         Vector2 point = getIthShapePoint(shape,i);
-        if (terrain.blockExists(point))
+        if (terrain.blockExists(point,isPlanet == BlockType::AIR))
         {
             Vector2 surface = terrain.lineTerrainIntersect(point,point + direction,false,isPlanet == BlockType::AIR);
             maxDist = std::max(maxDist,Vector2LengthSqr(surface - point));

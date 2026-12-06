@@ -119,7 +119,7 @@ PossiblePoint segmentIntersectRect(const Vector2& a1, const Vector2& a2, const R
         //DrawLine(points[i].x,points[i].y,points[(i + 1)%4].x,points[(i + 1)%4].y,Color{255,0,0,255});
         PossiblePoint p = segmentIntersect(adj1,adj2,points[i],points[(i + 1)%4]);
 
-        if (Vector2DistanceSqr(p.pos,adj1) < current) //we actually don't even have to check if the position exists, since segmentIntersect returns adj2 if there is no intersection
+        if (p.exists && Vector2DistanceSqr(p.pos,adj1) < current)
         {
             answer = p;
             current = Vector2DistanceSqr(p.pos,adj1);
