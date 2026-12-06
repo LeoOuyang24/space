@@ -508,15 +508,6 @@ Vector2 Vine::VineNode::getNextPos()
     return nextPos;
 }
 
-void Vine::VineNode::interactWith(PhysicsBody& other)
-{
-    if (up.lock())
-    {
-
-        //other.forces.addForce(Vector2Normalize(up.lock()->getPos() - other.getPos())*3,Forces::SWINGING); 
-    }
-}
-
 void Vine::VineNode::collideWith(PhysicsBody& other)
 {
     if (&other == Globals::Game.getPlayer())

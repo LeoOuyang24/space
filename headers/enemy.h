@@ -547,7 +547,6 @@ class Vine : public Object<CircleCollider,NoRenderer,Vine>
         }
         float getMaxDisp() { return std::max(collider.width,collider.height); }
         void setUp(std::shared_ptr<VineNode> up_) { up = up_; }
-        void interactWith(PhysicsBody& other);
         void collideWith(PhysicsBody& other);
         void update(Terrain& t);
     };
