@@ -11,6 +11,31 @@
   * Add creeping to allow better aiming
 * Maybe change the controls to WASD
 
+## 12/6/2026 Existential Crisis Update
+Did a bunch of messing around for this update, searching for what I want the future of the game to be. As a result this update adds a bunch of shit that I doubt will see the light of day
+* Added Terrain Modifification
+  * Enabled with #define ENABLE_MODIFY_TERRAIN
+  * Player will have the ability to fill up a terrain bar and draw terrain.
+  * Somewhat laggy as gravity field modifications are expensive
+* Added Fuel/Air
+  * Enabled with #define ENABLE_FUEL
+  * Basically kills the player if they move around too much while a meter goes down
+  * Idea was to shorten levels to extremely small platforming puzzles where the player has to get to the end with as much fuel as possible/as many collectibles as possible
+  * Still has some potential
+* Added some critters
+  * Crawler: will wander around aimlessly unless the player gets too close, at which point it'll face the player and freeze, if the player approaches it'll back away
+    * Idea: BEEG crawler that needs to be fed a hopper to progress. Make crawlers attempt to catch hoppers
+  * Hopper: Hops around aimlessly, will somewhat attempt to hop away from the player
+  * Boid: A flying creature that flies in the air via extremely fast hops. Somewhat chaotic currently
+  * Vine: An object that is composed of many VineNodes. They attach in a chain and have some chain physics when the player collides. Currently doesn't impact the player at all.
+* `toString` conversions now take const references
+* `GrapplePoint` is my attempt to implement pendulum physics, the player can left click it to swing on it
+  * Works, but somewhat hard to predict due to the gravity fields.
+* `GrabPoint` is basically a mario galaxy pull star but way more dynamic. You get a force applied to you every frame so the further away you are the further it launches you
+* Added `GetSet` which allows a getter-setter for serializing/deserializing objects
+* Reworked layer 1 of World 0. WIP. Hoping to make the area more open
+  * I think I will put off working on world 1 for a while and focus on making world 0 more interesting.
+
 ## 10/9/2026 Been Too Damn Long Update
 * Made some Terrain functions `const`
   * This required me to remove lazy removal of invalid planet pointers

@@ -183,7 +183,7 @@ LaserBeamEnemy::RotateFunc fromString(std::string_view str)
 }
 
 template<>
-std::string toString(BlockType& type) //this has to be declared before from string since we use it there
+std::string toString(const BlockType& type) //this has to be declared before from string since we use it there
 {
     switch (type)
     {
@@ -254,25 +254,25 @@ MoveFunc fromString(std::string_view str)
 }
 
 template<>
-std::string toString(Vector2& vec)
+std::string toString(const Vector2& vec)
 {
     return toString(vec.x) + "," + toString(vec.y);
 }
 
 template<>
-std::string toString(Vector3& vec)
+std::string toString(const Vector3& vec)
 {
     return toString(vec.x) + "," + toString(vec.y) + "," + toString(vec.z);
 }
 
 template<>
-std::string toString(Color& col)
+std::string toString(const Color& col)
 {
     return toString(col.r) + "," + toString(col.g) + "," + toString(col.b) + "," + toString(col.a);
 }
 
 template<>
-std::string toString(Texture2D& sprite)
+std::string toString(const Texture2D& sprite)
 {
     return Globals::Game.Sprites.getSpritePath(sprite);
 }
@@ -302,12 +302,12 @@ std::string toString(T* ptr);
 
 
 template<>
-std::string toString(std::string& str)
+std::string toString(const std::string& str)
 {
     return str;
 }
 template<>
-std::string toString(std::vector<std::string>& vec)
+std::string toString(const std::vector<std::string>& vec)
 {
     std::string answer = vec.size() > 0 ? vec[0] : ""; //adding the first element allows us to prepend the | delimitter, which prevents trailing delimitters
     if (vec.size() > 0)
@@ -324,7 +324,7 @@ std::string toString(std::vector<std::string>& vec)
 }
 
 template<>
-std::string toString(LaserBeamEnemy::RotateFunc& func)
+std::string toString(const LaserBeamEnemy::RotateFunc& func)
 {
     switch (func)
     {
@@ -338,7 +338,7 @@ std::string toString(LaserBeamEnemy::RotateFunc& func)
 }
 
 template<>
-std::string toString(MoveFunc& moveFunc)
+std::string toString(const MoveFunc& moveFunc)
 {
     if (moveFunc.toString)
         return moveFunc.toString();

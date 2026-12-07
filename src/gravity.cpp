@@ -15,16 +15,10 @@ void GravityField::addBlock(const Vector2& pos, bool remove, float magnitude)
 
     float ratio = 0.5;
 
-    for (int i = -gravityRadius; i < gravityRadius; i ++)
-    {
-        for (int j = -gravityRadius; j < gravityRadius; j++)
+    auto addField = [this,remove](const Vector2 gravAmount, int index)
         {
-            int index = baseIndex - j*width - i;
             if (index >= 0 && index < fields.size())
             {
-                //{i,j} is indicies and the actual force we want to apply, since "pos" is in the center of this for loop
-                float falloff = pow(ratio,std::max(abs(i),abs(j)));//(i == 0 && j == 0) ? 1 : 1.0f/Vector2Length({i,j});
-                Vector2 gravAmount = Vector2Normalize(Vector2{i,j})*(falloff)*GlobalTerrain::GRAVITY_CONSTANT*magnitude;
                 if (remove)
                 {
                     fields[index] -= gravAmount;
@@ -33,6 +27,29 @@ void GravityField::addBlock(const Vector2& pos, bool remove, float magnitude)
                 {
                     fields[index] += gravAmount;
                 }
+            }    
+        };
+    for (int i = 0; i <= gravityRadius; i ++)
+    {
+        for (int j = 0; j <= gravityRadius; j++)
+        {
+            int index = baseIndex + j*width + i;
+            //{i,j} is indicies and the actual force we want to apply, since "pos" is in the center of this for loop
+            float falloff = pow(ratio,std::max(abs(i),abs(j)));//(i == 0 && j == 0) ? 1 : 1.0f/Vector2Length({i,j});
+            Vector2 gravAmount = Vector2Normalize(Vector2(0,0) - Vector2{i,j})*(falloff)*GlobalTerrain::GRAVITY_CONSTANT*magnitude;
+            addField(gravAmount,index);
+
+            if (i != 0)
+            {
+                addField({gravAmount.x*-1,gravAmount.y},index - i*2);
+            }
+            if (j != 0)
+            {
+                addField({gravAmount.x,gravAmount.y*-1},index - j*2*width);
+            }
+            if (i != 0 && j != 0)
+            {
+                addField(gravAmount*-1,index - i*2 - j*2*width);
             }
         }
     }

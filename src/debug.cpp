@@ -174,19 +174,19 @@ void Cheats::handleInput()
             break;
         case OBJECTS:
             {
-                if (IsMouseButtonPressed(MOUSE_RIGHT_BUTTON))
+                if (IsMouseButtonDown(MOUSE_RIGHT_BUTTON))
                 {
-                if (rand()%2)
-                    Globals::Game.addObject(*(new Object<RectCollider,
-                                              ShapeRenderer<ShapeType::RECT>,EMPTY_TYPE>(
-                                                {mousePos},
-                                                std::make_tuple(10,10),{})),Globals::Game.getCurrentLayer());
-                else
-                    Globals::Game.addObject(*(new Object<CircleCollider,
-                                              ShapeRenderer<ShapeType::CIRCLE>,EMPTY_TYPE>(
-                                                {mousePos},
-                                                std::make_tuple(10),{})),Globals::Game.getCurrentLayer());
-                }
+                    if (rand()%2)
+                            Globals::Game.addObject(*(new Object<RectCollider,
+                                                    ShapeRenderer<ShapeType::RECT>,EMPTY_TYPE>(
+                                                        {mousePos},
+                                                        std::make_tuple(10,10),{})),Globals::Game.getCurrentLayer());
+                    else
+                        Globals::Game.addObject(*(new Object<CircleCollider,
+                                                ShapeRenderer<ShapeType::CIRCLE>,EMPTY_TYPE>(
+                                                    {mousePos},
+                                                    std::make_tuple(10),{})),Globals::Game.getCurrentLayer());
+                 }
                 break;
             }
         case PLAYER:

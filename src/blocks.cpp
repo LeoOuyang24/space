@@ -135,7 +135,7 @@ Rectangle Terrain::getBlockRect(const Vector2& pos)
     Vector2 rounded = roundPos(pos);
     return {rounded.x,rounded.y,Terrain::BLOCK_DIMEN,Terrain::BLOCK_DIMEN};
 }
-void Terrain::addBlock(const Vector2& pos, const Block& block, bool draw)
+void Terrain::addBlock(const Vector2& pos, const Block& block, bool draw, bool addGrav)
 {
 
     size_t index = pointToIndex(pos);
@@ -184,7 +184,7 @@ void Terrain::addBlock(const Vector2& pos, const Block& block, bool draw)
     terrainEstimate[pos] += trueAdd ?  1 : 
                                 trueRemove ? -1 : 
                                               0;
-    if (trueAdd || trueRemove)
+    if (addGrav && (trueAdd || trueRemove))
     {
         field.addBlock(pos,trueRemove,magnitude);
     }
@@ -269,27 +269,27 @@ Vector2 Terrain::pointBoxEdgeIntersect(const Vector2& a, const Vector2& dir,int 
     }
 }
 
-Vector2 Terrain::lineTerrainIntersect(const Vector2& a, const Vector2& b, bool isSolid) const
+Vector2 Terrain::lineTerrainIntersect(const Vector2& a, const Vector2& b, bool isSolid, bool checkPlanets) const
 {
     if (isSolid)
     {
-        return lineTerrainIntersect(a,b,isBlockTypeCheck(SOLID));
+        return lineTerrainIntersect(a,b,isBlockTypeCheck(SOLID),checkPlanets);
     }
     else
     {
-        return lineTerrainIntersect(a,b,static_cast<CheckFunc>(blockExistsCheck));
+        return lineTerrainIntersect(a,b,static_cast<CheckFunc>(blockExistsCheck),checkPlanets);
     }
 }
 
-Vector2 Terrain::lineBlockIntersect(const Vector2& a, const Vector2& b, bool isSolid) const
+Vector2 Terrain::lineBlockIntersect(const Vector2& a, const Vector2& b, bool isSolid, bool checkPlanets) const
 {
     if (isSolid)
     {
-        return lineBlockIntersect(a,b,isBlockTypeCheck(SOLID));
+        return lineBlockIntersect(a,b,isBlockTypeCheck(SOLID),checkPlanets);
     }
     else
     {
-        return lineBlockIntersect(a,b,static_cast<CheckFunc>(blockExistsCheck));
+        return lineBlockIntersect(a,b,static_cast<CheckFunc>(blockExistsCheck),checkPlanets);
     }
 }
 
@@ -297,9 +297,10 @@ void Terrain::generatePlanet(const Vector2& center, int radius, const Color& col
 {
     drawBlocks();
 
-    forEachPos([this,color](const Vector2& pos){
-                    addBlock(pos,{color});
-               },center,radius);
+    forEachPos([this,color](const Vector2& pos)
+            {
+                addBlock(pos,{color});
+            },center,radius);
 
     endDrawBlocks();
 }
@@ -429,7 +430,7 @@ bool Terrain::checkBlocks(const Shape& shape, bool checkPlanets, std::function<b
                 Vector2 prevCorner = getIthShapePoint(shape,i); //top left
                 Vector2 corner = getIthShapePoint(shape,i+1);
 
-                Vector2 intersect = lineBlockIntersect(prevCorner,corner,check);
+                Vector2 intersect = lineBlockIntersect(prevCorner,corner,check,checkPlanets);
 
                 //if (intersect.exists)
                 if (!Vector2Equals(intersect,corner)) //something is in the way!
@@ -444,7 +445,7 @@ bool Terrain::checkBlocks(const Shape& shape, bool checkPlanets, std::function<b
     return false;
 }
 
-Vector2 Terrain::lineTerrainIntersect(const Vector2& a, const Vector2& b, CheckFunc check) const
+Vector2 Terrain::lineTerrainIntersect(const Vector2& a, const Vector2& b, CheckFunc check, bool checkPlanets) const
 {
 
     Vector2 newA = a;
@@ -456,16 +457,16 @@ Vector2 Terrain::lineTerrainIntersect(const Vector2& a, const Vector2& b, CheckF
         //it's kind of okay for thsi function to expensively check for planets
         //it's primarily only used for adusting angle, which only calls this twice per frame per entity
         //and it's rare for this to loop for long
-        while (checkBlocks(newA,true,check))//(check(terrain[pointToIndex(newA)])) //move "A" backwards until we encounter non-solid block
+        while (checkBlocks(newA,checkPlanets,check))//(check(terrain[pointToIndex(newA)])) //move "A" backwards until we encounter non-solid block
         {
             oldA = newA;
             newA -= dir*Terrain::BLOCK_DIMEN;
         }
     }
-    return lineBlockIntersect(newA,b,check);
+    return lineBlockIntersect(newA,b,check,checkPlanets);
 }
 
-Vector2 Terrain::lineBlockIntersect(const Vector2& a, const Vector2& b, CheckFunc check) const
+Vector2 Terrain::lineBlockIntersect(const Vector2& a, const Vector2& b, CheckFunc check, bool checkPlanets) const
 {
 
     if (pointToIndex(a) == pointToIndex(b)) //if a and b are in teh same box, it comes down to whether or not there's empty space there
@@ -517,17 +518,20 @@ Vector2 Terrain::lineBlockIntersect(const Vector2& a, const Vector2& b, CheckFun
     }
 
     Vector2 answer = past ? b : current;
-    for (const EntityPlanet& terr : planets) //calculate the answer completely separately, by only accounting for planets
-        {
-            if (terr.ptr.lock() && terr.ptr.lock()->isTangible() && check(terr.type))
+    if (checkPlanets)
+    {
+        for (const EntityPlanet& terr : planets) //calculate the answer completely separately, by only accounting for planets
             {
-                Vector2 intersect = lineShapeIntersect(terr.ptr.lock()->getShape(),a,b);
-                if (Vector2DistanceSqr(intersect,a) < Vector2DistanceSqr(a,b))
+                if (terr.ptr.lock() && terr.ptr.lock()->isTangible() && check(terr.type))
                 {
-                    answer = intersect; //take the answer closer to "a"
+                    Vector2 intersect = lineShapeIntersect(terr.ptr.lock()->getShape(),a,b);
+                    if (Vector2DistanceSqr(intersect,a) < Vector2DistanceSqr(a,b))
+                    {
+                        answer = intersect; //take the answer closer to "a"
+                    }
                 }
             }
-        }
+    }
     return answer;
 
 }

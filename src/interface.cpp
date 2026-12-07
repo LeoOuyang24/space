@@ -101,6 +101,17 @@ void Interface::process()
         DrawTextureEx(Globals::Game.Sprites.getSprite("gear.png"),{.8*screenDimen.x,.91*screenDimen.y},0,0.1,WHITE);
        // DrawBillboard(Globals::Game.camera,*Globals::Game.Sprites.getSprite("gear.png"),{.8*GetScreenWidth(),.9*GetScreenHeight(),0},50,WHITE);
 
+        
+        #ifdef ENABLE_MODIFY_TERRAIN
+            float materialAmount = Globals::Game.player->getMaterial()/100.0f;
+            DrawRectangle(.1*screenDimen.x,screenDimen.y*.9 - materialAmount, 100, materialAmount, BROWN);
+        #endif 
+        #ifdef ENABLE_FUEL
+            float fuelAmount = Globals::Game.player->fuel/Globals::Game.player->MAX_PLAYER_FUEL*200;
+            DrawRectangle(.1*screenDimen.x,screenDimen.y*.9 - fuelAmount, 100, fuelAmount, Color{0,255,255,255});
+        #endif
+
+
         if (sign.lock().get())
         {
             processSign();

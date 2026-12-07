@@ -89,18 +89,17 @@ void GlobalTerrain::loadTerrain(LayerType layer, const Image& img)
     Color* colors = LoadImageColors(img);
 
     Texture2D load = LoadTextureFromImage(img);
-        BeginTextureMode(terr->blocksTexture);
-            BeginShaderMode(Terrain::TerrainOutline);
-                DrawTexturePro(load,{0,0,load.width,load.height*-1},{0,terr->blocksTexture.texture.height - load.height,load.width,load.height},{0,0},0,WHITE);
-            EndShaderMode();
-        EndTextureMode();
+    BeginTextureMode(terr->blocksTexture);
+        BeginShaderMode(Terrain::TerrainOutline);
+            DrawTexturePro(load,{0,0,load.width,load.height*-1},{0,terr->blocksTexture.texture.height - load.height,load.width,load.height},{0,0},0,WHITE);
+        EndShaderMode();
+    EndTextureMode();
     UnloadTexture(load);
 
    for (int i = 0; i < std::min(img.width,Terrain::MAX_WIDTH); i += 1)
     {
         for (int j = 0; j < std::min(img.height,Terrain::MAX_WIDTH); j += 1)
         {
-
             Vector2 point = {i*Terrain::BLOCK_DIMEN,j*Terrain::BLOCK_DIMEN};
 
             Color color = GetImageColor(img,i,j);

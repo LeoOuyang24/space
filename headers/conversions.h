@@ -44,7 +44,7 @@ template<typename T>
 T fromString(std::string_view);
 
 template<typename T>
-std::string toString(T&);
+std::string toString(const T&);
 
 template<typename T>
 std::string toString(T*);
@@ -53,7 +53,7 @@ template<typename T>
 concept Arith = std::is_arithmetic_v<T>;
 
 template<Arith A> //overload for number-like types, just run to_string on it
-std::string toString(A& f)
+std::string toString(const A& f)
 {
     return std::to_string(f);
 }
@@ -73,5 +73,15 @@ std::string toString(Setter<Obj,FieldType,Func> setter)
 {
     return toString<FieldType>(setter.value);
 }
+
+template<typename Obj, auto Getter, auto Setter>
+struct GetSet;
+
+template<typename Obj, auto Getter, auto Setter>
+std::string toString(GetSet<Obj,Getter,Setter> getset)
+{
+    return toString<typename std::remove_reference<typename GetSet<Obj,Getter,Setter>::FieldType>::type>(getset);
+}
+
 
 #endif // CONVERSIONS_H_INCLUDED

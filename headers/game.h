@@ -93,10 +93,10 @@ struct Globals
     void onWorldLoaded(); 
     Texture2D getBG();
 
-    void addObject(PhysicsBody& body, Orient o);
-    void addObject(PhysicsBody& body, LayerType layer);
-    void addObject(std::shared_ptr<PhysicsBody> ptr, LayerType layer);
-    void addObject(std::shared_ptr<PhysicsBody> ptr);
+    std::shared_ptr<PhysicsBody> addObject(PhysicsBody& body, Orient o);
+    std::shared_ptr<PhysicsBody> addObject(PhysicsBody& body, LayerType layer);
+    std::shared_ptr<PhysicsBody> addObject(std::shared_ptr<PhysicsBody> ptr, LayerType layer);
+    std::shared_ptr<PhysicsBody> addObject(std::shared_ptr<PhysicsBody> ptr);
     PhysicsBody* getPlayer();
 
     void setState(GameState newState);

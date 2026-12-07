@@ -33,7 +33,7 @@
 #define PLATFORM_DESKTOP
 
 #if defined(PLATFORM_DESKTOP)
-    #define GLSL_VERSION            330
+    #define GLSL_VERSION            430
 #else   // PLATFORM_ANDROID, PLATFORM_WEB
     #define GLSL_VERSION            100
 #endif
@@ -42,6 +42,8 @@ void exportBackground()
 {
     const Vector2 screenDimen = ComputerEnv::getScreenDimen();
 
+    char *golLogicCode = LoadFileText("resources/shaders/glsl430/gol.glsl");
+    unsigned int golLogicShader = rlLoadShader(golLogicCode, RL_COMPUTE_SHADER);
 
     Shader stars= LoadShader(0, TextFormat("shaders/fragments/stars.h", GLSL_VERSION));
     Shader sun = LoadShader(0,TextFormat("shaders/fragments/sun.h",GLSL_VERSION));
@@ -70,7 +72,7 @@ void exportBackground()
             float dist = maxRadius/2*Lerp(0,1,randed/(randed+5));
             Vector2 center = {bg.texture.width/2 + cos(angle)*dist,bg.texture.height/2 + sin(angle)*dist};
             //Vector3 color = {rand()%100/100.0,rand()%100/100.0,rand()%100/100.0};
-            DrawCircleGradient(center.x,center.y,5,WHITE,Color(rand()%255,rand()%255,rand()%255,0));
+            DrawCircleGradient({center.x,center.y},5,WHITE,Color(rand()%255,rand()%255,rand()%255,0));
         }
         BeginShaderMode(sun);
             DrawTexture(bg.texture,0,0,WHITE);

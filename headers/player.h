@@ -56,11 +56,11 @@ struct Player : public Object<PlayerCollider,PlayerRenderer,Player>
     static Texture2D PlayerSprite;
     static constexpr int PLAYER_DIMEN = 30;
 
-    static constexpr float PLAYER_MAX_SPEED = 6;
+    static constexpr float PLAYER_MAX_SPEED = 8;
     static constexpr float PLAYER_MAX_AIR_SPEED = 6;//3.5;
     static constexpr float PLAYER_MAX_AIR_FREEFALL_SPEED = PLAYER_MAX_SPEED; //max air speed when freefalling
 
-    static constexpr float PLAYER_GROUND_ACCEL = 0.2; //added to player force every frame
+    static constexpr float PLAYER_GROUND_ACCEL = 0.3; //added to player force every frame
     static constexpr float PLAYER_AIR_ACCEL = 0.2; 
 
     static constexpr float AIR_FRICTION = 0.98; //number to multiply to speed every frame. Bigger number = less friction. THIS ALSO AFFECTS BOOSTING
@@ -69,6 +69,20 @@ struct Player : public Object<PlayerCollider,PlayerRenderer,Player>
     static constexpr Frames PLAYER_AIR_ACCEL_TIME = 3*Globals::FPS; //frames during which player is still allowed to move while in the air, default 3 seconds
 
     static constexpr float PLAYER_MAX_POWER = 500;
+
+    static constexpr int PLAYER_DIG_RADIUS = 10;
+
+    //set to enable player digging
+    //#define ENABLE_MODIFY_TERRAIN
+    //set  to enable fuel
+    //#define ENABLE_FUEL
+
+    #ifdef ENABLE_FUEL
+        static constexpr float MAX_PLAYER_FUEL = 150;
+        float fuel = MAX_PLAYER_FUEL;
+        void resetFuel(){fuel = MAX_PLAYER_FUEL;}
+
+    #endif
 
     enum State
     {
@@ -107,6 +121,11 @@ struct Player : public Object<PlayerCollider,PlayerRenderer,Player>
     make_getter(aimAngle,float);
     make_getter(dying,int);
     make_getter(power,float);
+    
+    int getMaterial()
+    {
+        return material;
+    }
 
 
 private:
@@ -116,6 +135,11 @@ private:
     float aimAngle = 0; //aim for charging
     float power = 0; //charging power
     int dying = 0; //press and hold to die
+
+    double launchTime = 0;
+
+    int material = 0;
+    bool faceGravity = false;
 };
 
 

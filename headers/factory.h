@@ -86,6 +86,47 @@ auto accessSetter(Obj& thing)
     return Setter<Obj,FieldType,Func>(thing,access<Obj,Members...>(thing));
 }
 
+//used to wrap getters and setters for (de)serialization
+//example usage: GetSet<Hopper, &Hopper::getStartingPos, &Hopper::setStartingPos>::create
+template<typename Obj, auto Getter, auto Setter>
+struct GetSet
+{
+    using FieldType = std::invoke_result<decltype(Getter), Obj&>::type;
+
+    Obj& obj;
+
+    /**
+     * @brief Function that actually creates the GetSet Object, this is what you should put in the Factory definition
+     * 
+     * @param obj 
+     * @return auto 
+     */
+    static auto create(Obj& obj)
+    {
+        return GetSet<Obj,Getter,Setter>(obj);
+    }
+    /**
+     * @brief wrapper for the setter
+     * 
+     * @param other 
+     */
+    void operator=(const FieldType& other)
+    {
+        std::invoke(Setter,obj,other);
+    }
+    /**
+     * @brief wrapper for the getter, allows one to implicit convert to the getter's return type.
+     * 
+     * @return FieldType 
+     */
+    operator FieldType() 
+    {
+        return std::invoke(Getter,obj);
+    }
+private:
+    GetSet(Obj& obj_) : obj(obj_) { }
+};
+
 //sets a field. For most fields, this is pretty simple; simply set it to the serialized version
 template<typename Accessed>
 void setValue(const SplitString& params, Accessed& accessed, size_t index)
@@ -102,6 +143,15 @@ void setValue(const SplitString& params, Setter<Obj,Accessed,Func> setter, size_
     if (index < params.size())
     {
         setter = fromString<Accessed>(params[index]);
+    }
+}
+
+template<typename Obj, auto Getter, auto Setter>
+void setValue(const SplitString& params, GetSet<Obj,Getter,Setter> setter, size_t index)
+{
+    if (index < params.size())
+    {
+        setter = fromString<typename GetSet<Obj,Getter,Setter>::FieldType>(params[index]);
     }
 }
 
@@ -126,14 +176,13 @@ struct Factory
     static constexpr std::string_view ObjectName = "";
     struct Base
     {
-
         static Obj deserialize(const SplitString& params)
         {
             return Obj();
         }
         static std::string serialize(Obj& obj)
         {
-            return "";
+            return "" ;
         }
     };
 };
@@ -203,6 +252,7 @@ public:
             return new Obj();
         };
     }
+
     //add all objects we need
     static void init();
 
