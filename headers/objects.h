@@ -28,8 +28,6 @@ struct PhysicsBody : public std::enable_shared_from_this<PhysicsBody>
     //non-AIR for objects that are moving terrain
     BlockType isPlanet = BlockType::AIR;
 
-    Vector2 grapplePoint = {};
-
     virtual Shape getShape() const = 0;
     virtual void render() = 0;
     virtual void update(Terrain&);

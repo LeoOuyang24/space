@@ -20,11 +20,7 @@ void GrapplePoint::update(Terrain& terrain)
         )
     {
         ropeLength = Vector2Length(getPos() - player->getPos());
-        Vector2 ropeForce = getPos() - player->getPos();
-        player->grapplePoint = getPos();
-        Vector2 total = player->forces.getTotalForce();
         player->forces.addFriction(0,Forces::GRAVITY);
-        //player->forces.setForce(Vector2{ropeForce.y*-1,ropeForce.x}*Vector2Length(total),Forces::SWINGING);
     }
     if (ropeLength && IsMouseButtonDown(MOUSE_BUTTON_LEFT))
     {
@@ -46,7 +42,6 @@ void GrapplePoint::update(Terrain& terrain)
     else if (!IsMouseButtonDown(MOUSE_BUTTON_LEFT))
     {
         ropeLength = 0;
-        player->grapplePoint = {};
     }
 }
 

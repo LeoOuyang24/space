@@ -167,11 +167,7 @@ void PhysicsBody::applyForces(Terrain& terrain)
     }
     Vector2 total = forces.getTotalForce();
     Vector2 oldPos = getPos();
-    if (!Vector2Equals(grapplePoint,{}))
-    {
-        Vector2 ropeForce = grapplePoint - oldPos;
-       // total -= Vector2DotProduct(total,ropeForce)/Vector2DotProduct(ropeForce,ropeForce)*ropeForce;
-    }
+    
     float maxDist = Vector2LengthSqr(total);
 
     trajectory = Vector2Normalize(total)*sqrt(maxDist);
